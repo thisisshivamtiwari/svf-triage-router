@@ -1,0 +1,8 @@
+arm,accuracy,f1,real_leaks_dismissed,false_alarms_kept,share_sent_to_haiku,haiku_usd_per_100
+SVF only (keep every warning),0.505,0.671,0,98,0.0,0.0
+"Warning-kind rule (NeverFree=real, PartialLeak=false)",0.985,0.985,3,0,0.0,0.0
+Qwen2.5-Coder-1.5B only (local),0.495,0.0,100,0,0.0,0.0
+Claude Haiku only,0.722,0.758,14,41,1.0,0.453
+Router: escalate when 1.5B confidence is low (tau by 5-fold CV),0.702,0.735,18,41,0.97,0.439
+"Router: escalate on SVF metadata (PartialLeak -> Haiku, NeverFree kept)",0.783,0.82,2,41,0.51,0.231
+Router: escalate inter-procedural flows only (1.5B for the rest),0.556,0.267,84,4,0.116,0.053

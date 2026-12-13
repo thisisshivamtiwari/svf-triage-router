@@ -1,0 +1,7 @@
+_tools/
+.venv/
+__pycache__/
+*.bc
+.DS_Store
+*.log
+raw/

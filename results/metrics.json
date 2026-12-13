@@ -1,0 +1,82 @@
+{
+ "n": 198,
+ "real": 100,
+ "false": 98,
+ "small_file": "small.csv",
+ "haiku_mean_usd_per_call": 0.00453,
+ "haiku_total_usd": 0.897,
+ "small_auc_p_tp": 0.431,
+ "small_conf_range": [
+  0.893,
+  0.921
+ ],
+ "haiku_conf_values": {
+  "0.95": 197,
+  "0.85": 1
+ },
+ "cv_taus": [
+  0.9185,
+  0.9173,
+  0.9173,
+  0.9173,
+  0.9173
+ ],
+ "arms": {
+  "SVF only (keep every warning)": {
+   "accuracy": 0.505,
+   "f1": 0.671,
+   "real_leaks_dismissed": 0,
+   "false_alarms_kept": 98,
+   "share_sent_to_haiku": 0.0,
+   "haiku_usd_per_100": 0.0
+  },
+  "Warning-kind rule (NeverFree=real, PartialLeak=false)": {
+   "accuracy": 0.985,
+   "f1": 0.985,
+   "real_leaks_dismissed": 3,
+   "false_alarms_kept": 0,
+   "share_sent_to_haiku": 0.0,
+   "haiku_usd_per_100": 0.0
+  },
+  "Qwen2.5-Coder-1.5B only (local)": {
+   "accuracy": 0.495,
+   "f1": 0.0,
+   "real_leaks_dismissed": 100,
+   "false_alarms_kept": 0,
+   "share_sent_to_haiku": 0.0,
+   "haiku_usd_per_100": 0.0
+  },
+  "Claude Haiku only": {
+   "accuracy": 0.722,
+   "f1": 0.758,
+   "real_leaks_dismissed": 14,
+   "false_alarms_kept": 41,
+   "share_sent_to_haiku": 1.0,
+   "haiku_usd_per_100": 0.453
+  },
+  "Router: escalate when 1.5B confidence is low (tau by 5-fold CV)": {
+   "accuracy": 0.702,
+   "f1": 0.735,
+   "real_leaks_dismissed": 18,
+   "false_alarms_kept": 41,
+   "share_sent_to_haiku": 0.97,
+   "haiku_usd_per_100": 0.439
+  },
+  "Router: escalate on SVF metadata (PartialLeak -> Haiku, NeverFree kept)": {
+   "accuracy": 0.783,
+   "f1": 0.82,
+   "real_leaks_dismissed": 2,
+   "false_alarms_kept": 41,
+   "share_sent_to_haiku": 0.51,
+   "haiku_usd_per_100": 0.231
+  },
+  "Router: escalate inter-procedural flows only (1.5B for the rest)": {
+   "accuracy": 0.556,
+   "f1": 0.267,
+   "real_leaks_dismissed": 84,
+   "false_alarms_kept": 4,
+   "share_sent_to_haiku": 0.116,
+   "haiku_usd_per_100": 0.053
+  }
+ }
+}
