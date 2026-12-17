@@ -72,6 +72,11 @@ What I take from this:
 
 ## Limitations
 
+- **Correction, 17 December 2026.** The Claude calls on this page went through a Claude Code account that adds its own
+  standing instructions to every request, on top of the prompt shown here. They ask for caution and for checking
+  things. This page did not say so before. It affects only the Haiku arm and the routes that use it: Haiku may have
+  kept more warnings, or stated its confidence differently, than it would by default. The local 1.5B results are not
+  affected.
 - Juliet is synthetic. Its `good` functions are written to look almost identical to the `bad`
   ones, which is not what real false positives look like.
 - n = 198 and a single run per arm, so differences of a few points are within noise.
