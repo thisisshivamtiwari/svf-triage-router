@@ -1,0 +1,67 @@
+{
+ "n": 198,
+ "resamples": 5000,
+ "seed": 23,
+ "arms": {
+  "SVF only (keep every warning)": {
+   "accuracy": 0.505,
+   "ci95": [
+    0.439,
+    0.576
+   ]
+  },
+  "Qwen2.5-Coder-1.5B only": {
+   "accuracy": 0.495,
+   "ci95": [
+    0.424,
+    0.561
+   ]
+  },
+  "Claude Haiku only": {
+   "accuracy": 0.722,
+   "ci95": [
+    0.657,
+    0.783
+   ]
+  },
+  "Router: PartialLeak -> Haiku, NeverFree kept": {
+   "accuracy": 0.783,
+   "ci95": [
+    0.722,
+    0.838
+   ]
+  },
+  "Router: inter-procedural -> Haiku, rest 1.5B": {
+   "accuracy": 0.556,
+   "ci95": [
+    0.485,
+    0.626
+   ]
+  },
+  "Reference: warning-kind rule (NeverFree = real)": {
+   "accuracy": 0.985,
+   "ci95": [
+    0.965,
+    1.0
+   ]
+  }
+ },
+ "paired_vs_haiku_only": {
+  "Router: PartialLeak -> Haiku, NeverFree kept": {
+   "diff": 0.061,
+   "ci95": [
+    0.03,
+    0.096
+   ],
+   "share_resamples_below_zero": 0.0
+  },
+  "Router: inter-procedural -> Haiku, rest 1.5B": {
+   "diff": -0.167,
+   "ci95": [
+    -0.268,
+    -0.066
+   ],
+   "share_resamples_below_zero": 0.9996
+  }
+ }
+}

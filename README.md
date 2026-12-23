@@ -87,6 +87,75 @@ What I take from this:
   probabilities.
 - The labels come from Juliet's bad/good naming. I did not audit them by hand.
 
+## Follow-up, 23 December 2026
+
+The results above are unchanged. This section adds two things: intervals on the 13 Dec numbers, and a
+plan (written before any new run) for the gap I named in Limitations, confidence from sampled
+agreement instead of a single token or a self-reported number.
+
+### Intervals on the 13 December numbers
+
+No new model calls. I resampled the 198 warnings 5,000 times (`scripts/bootstrap_v1.py`,
+`results/v2/bootstrap_v1.json`).
+
+| arm | accuracy | 95% interval |
+|---|---|---|
+| SVF only (keep every warning) | 0.505 | 0.439–0.576 |
+| Qwen2.5-Coder-1.5B only | 0.495 | 0.424–0.561 |
+| Claude Haiku only | 0.722 | 0.657–0.783 |
+| Router: PartialLeak → Haiku, NeverFree kept | 0.783 | 0.722–0.838 |
+| Router: inter-procedural → Haiku, rest 1.5B | 0.556 | 0.485–0.626 |
+
+Paired against Haiku-only on the same warnings, the metadata router is **+6.1 points (95% interval
++3.0 to +9.6)**, so on this sample the gain is not noise. It still comes from the NeverFree/PartialLeak
+split, which nearly decides the label on Juliet (reference row above), so it says little about real code.
+The inter-procedural router is 16.7 points worse (−26.8 to −6.6). The confidence router is left out of
+this table because its threshold is picked by cross-validation, and a plain resample of its predictions
+would make it look tighter than it is.
+
+### Plan: confidence from repeated samples (written 23 Dec, before running)
+
+**Question.** If a model's confidence is the agreement across five sampled answers, rather than one
+token's probability or a number it states, does it tell me which warnings the model gets wrong? If it
+does, a router can keep the confident ones and send the rest to the stronger model. And do the results
+hold when the whole run is repeated?
+
+**Models.** Local open models only, because confidence is model behaviour, and the Claude calls here go
+through an account that adds its own instructions (correction note above). Haiku is not re-sampled; the
+router reuses its 13 Dec answers, so there are no new Claude calls.
+- Qwen2.5-Coder-1.5B-Instruct (4-bit), the same small model as before, now allowed to reason first.
+- Qwen3-4B (4-bit, thinking mode off), the largest model that runs on this 8 GB Mac next to everything
+  else. A 7 to 8B model doesn't fit, so this is the nearest honest smaller version.
+
+**Procedure.** The same 198 warnings and the same anonymised prompt (`data/prompts.jsonl`, rebuilt from
+Juliet by `scripts/common.py`), plus "think it through briefly, then end with `Verdict: TP` or
+`Verdict: FP`". Five samples per warning at temperature 0.8, top-p 0.95, at most 384 tokens each
+(`scripts/sample_conf.py`). The majority answer is the verdict. A tie, or no parsable verdict, is an
+abstention: it counts as wrong for the model on its own and goes to Haiku in the router. Confidence is
+the majority's share of the five samples. Each model is run twice with different seeds.
+
+**Measures** (`scripts/analyze_v2.py`, all with 95% bootstrap intervals over warnings):
+- accuracy of the majority verdict;
+- AUC of confidence for "the verdict is right" (does confidence separate right from wrong answers?);
+- AUC of the TP vote share against the label;
+- the router, built exactly as on 13 Dec (escalate when confidence is below τ, τ by 5-fold
+  cross-validation, the smallest τ within 2 points of Haiku-only): accuracy, share sent to Haiku, and
+  the paired difference from Haiku-only;
+- repeat runs: the share of warnings whose verdict flips between the two runs, and the accuracy of each.
+
+**What counts as a failure**, fixed now:
+1. Confidence carries no signal: the AUC for "verdict is right" has a 95% interval that includes 0.5.
+2. The model collapses to one answer again: 95% or more of warnings get the same verdict.
+3. The router cannot get within 2 points of Haiku-only while sending fewer than 80% of warnings to Haiku.
+4. The runs don't repeat: more than 15% of verdicts flip between run 0 and run 1.
+
+Any of these will be reported as it is. **Schedule.** The Mac is busy with another overnight job until
+25 Dec, so this runs from the night of 25/26 Dec, 23:00 to 06:55 UK only (`scripts/night_sampler.py`).
+If only the first run of each model finishes before 3 January, I'll report that and say the repeat is
+missing.
+
+**Still not addressed:** real (non-Juliet) code, and human checks of the labels.
+
 ## Reproduce
 
 ```bash
@@ -101,6 +170,16 @@ cd scripts
 ```
 
 All derived CSVs are in `data/`, so `analyze.py` runs without SVF or any model.
+
+Follow-up (23 Dec), from `scripts/`:
+
+```bash
+../.venv/bin/python bootstrap_v1.py                # results/v2/bootstrap_v1.json
+../.venv/bin/python sample_conf.py coder-1.5b 0    # results/v2/samples_coder-1.5b_run0.jsonl (MLX; also qwen3-4b, run 1)
+../.venv/bin/python analyze_v2.py                  # results/v2/metrics_v2.json, metrics_v2_table.csv, agreement_router.png
+```
+
+`data/prompts.jsonl` holds the anonymised prompts, so the sampling step does not need Juliet.
 
 ## Licence
 
