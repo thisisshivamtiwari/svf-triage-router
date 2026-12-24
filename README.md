@@ -154,7 +154,64 @@ Any of these will be reported as it is. **Schedule.** The Mac is busy with anoth
 If only the first run of each model finishes before 3 January, I'll report that and say the repeat is
 missing.
 
+*Correction to the schedule, 24 Dec:* it ran earlier than that. The other job's model for that night
+finished at 03:00 on 23 Dec, the sampler's checks let it start at 03:03, and all four passes were done by
+05:58 (`results/v2/night.log`). The plan above was committed and pushed at 02:48, before the first sample.
+
 **Still not addressed:** real (non-Juliet) code, and human checks of the labels.
+
+### Results of the sampling follow-up (24 December 2026)
+
+All four passes finished (2 models × 2 runs × 198 warnings × 5 samples). Numbers from
+`results/v2/metrics_v2.json`; 95% intervals are bootstrap over warnings. Haiku-only, from its 13 Dec
+answers, is 0.722 (0.657–0.783), with 14 real leaks dismissed and 41 false alarms kept.
+
+| run | majority-vote accuracy | says "FP" | AUC, confidence for "verdict is right" | router (τ by CV): accuracy | sent to Haiku | router − Haiku-only | real leaks dismissed by router |
+|---|---|---|---|---|---|---|---|
+| Qwen2.5-Coder-1.5B, run 0 | 0.323 (0.258–0.389) | 40%, 26% abstain | 0.618 (0.541–0.685) | 0.712 | 98% | −1.0 (−2.5 to 0.0) | 16 |
+| Qwen2.5-Coder-1.5B, run 1 | 0.333 (0.268–0.399) | 33%, 31% abstain | 0.682 (0.604–0.751) | 0.697 | 92% | −2.5 (−5.1 to 0.0) | 17 |
+| Qwen3-4B, run 0 | 0.551 (0.480–0.616) | 93% | 0.600 (0.537–0.665) | 0.697 | 84% | −2.5 (−5.6 to +0.5) | 22 |
+| Qwen3-4B, run 1 | 0.545 (0.475–0.616) | 93% | 0.590 (0.523–0.653) | 0.682 | 69% | −4.0 (−9.1 to +1.0) | 31 |
+
+![agreement router](results/v2/agreement_router.png)
+
+Against the failure lines fixed before running:
+
+1. **Confidence carries no signal: not failed.** For every run the interval stays above 0.5, but only
+   just (0.59 to 0.68). For the 1.5B model part of this is simply that unparsable answers get low
+   confidence and count as wrong.
+2. **Collapse to one answer: not failed, but close for Qwen3-4B.** It says "false alarm" on 93% of
+   warnings, against a 95% line. The 1.5B model no longer collapses (it did on 13 Dec), but 58% to 61% of
+   its samples end without a `Verdict:` line at all. They mostly stop on their own: in run 0 only 19 of the
+   573 unparsed samples hit the 384-token limit.
+3. **Router within 2 points of Haiku while sending under 80%: failed, all four runs.** The closest is
+   Qwen3-4B run 1, 4.0 points below Haiku at 69% sent. Even picking τ on the same 198 warnings (no
+   cross-validation), no run gets within 2 points while sending less than 91%.
+4. **Runs don't repeat: failed for the 1.5B model, passed for Qwen3-4B.** 65% of the 1.5B verdicts flip
+   between run 0 and run 1, and its confidence in the two runs is uncorrelated (r = −0.08). Qwen3-4B flips
+   4.5%, with r = 0.60, and its accuracy is 0.551 then 0.545.
+
+What I take from it:
+
+- **Sampled agreement is a real but weak signal, and only from the 4B model.** Qwen3-4B's TP vote share
+  ranks real leaks above false alarms (AUC 0.67, 0.62–0.73), where the 13 Dec 1.5B token probability
+  ranked them the wrong way (AUC 0.43). That is the one thing that improved. The 1.5B model with reasoning
+  is noise: low accuracy, and a different answer most times you ask.
+- **Its confident answers are the problem.** Qwen3-4B was unanimous (5 of 5) on 147 warnings, and right
+  on 62% of those, below Haiku's 66% on the same warnings. Almost all of them (144) are "false alarm", so
+  keeping them means dismissing real leaks.
+- **Accuracy hides the cost that matters.** One rule I tried only after seeing the results (so treat it
+  as descriptive): send everything that isn't unanimous to Haiku. That reaches 0.692 at 26% sent, about a
+  quarter of Haiku's cost and 3 points below it (−11.6 to +6.1). But it dismisses 57 of the 100 real leaks,
+  against Haiku's 14. For leak triage that's the wrong trade, and accuracy alone wouldn't show it.
+- **Nothing here contradicts the 13 Dec results.** They still say the routing signal worth having came
+  from SVF's warning kind, not from a model. A small model's agreement doesn't replace it on this data.
+
+Limits of this follow-up: Juliet only, as before; Haiku's answers are the 13 Dec ones, with the account
+caveat in Limitations; temperature 0.8 and five samples were fixed in advance and not tuned; the
+"unanimous" rule and the dismissed-leak counts were added to `analyze_v2.py` after the results were in.
+A next step would be to give the model SVF's value-flow path instead of the whole file, and to test on
+real code.
 
 ## Reproduce
 
@@ -184,4 +241,4 @@ Follow-up (23 Dec), from `scripts/`:
 ## Licence
 
 MIT for the code. Juliet is published by NIST SARD, SVF is under its own licence, and the Qwen
-model is under its own licence.
+models are under their own licences.

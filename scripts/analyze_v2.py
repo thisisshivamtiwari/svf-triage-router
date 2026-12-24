@@ -60,7 +60,8 @@ def cv_router(conf, small_pred, small_ok):
 runs = {p.stem.removeprefix("samples_"): load(p) for p in sorted(RES.glob("samples_*_run*.jsonl"))
         if sum(1 for _ in open(p)) == len(s)}
 out = dict(n=int(len(y)), resamples=B, complete_runs=sorted(runs), haiku_only=dict(
-    accuracy=round(float((strong == y).mean()), 3), ci95=ci((strong == y).astype(float)[idx].mean(1))), runs={})
+    accuracy=round(float((strong == y).mean()), 3), ci95=ci((strong == y).astype(float)[idx].mean(1)),
+    real_leaks_dismissed=int((y & ~strong).sum()), false_alarms_kept=int((~y & strong).sum())), runs={})
 table, curves = [], {}
 for name, r in runs.items():
     valid = r["verdict"] != "abstain"
@@ -80,7 +81,16 @@ for name, r in runs.items():
         auc_p_tp_for_label=round(auc(r["p_tp"], y), 3), auc_p_tp_for_label_ci95=auc_ci(r["p_tp"], y),
         router=dict(accuracy=round(float(rc.mean()), 3), share_sent_to_haiku=round(float(sent.mean()), 3),
                     haiku_usd_per_100=round(float(sent.mean() * cost_per_call * 100), 3),
-                    diff_vs_haiku_only=round(float((rc - hc).mean()), 3), diff_ci95=ci((rc - hc)[idx].mean(1))))
+                    diff_vs_haiku_only=round(float((rc - hc).mean()), 3), diff_ci95=ci((rc - hc)[idx].mean(1)),
+                    real_leaks_dismissed=int((y & ~p_router).sum()), false_alarms_kept=int((~y & p_router).sum())))
+    # added after the results were in, so descriptive only: no tuning, escalate unless all 5 samples agree
+    un = (r["conf"] < 1) | ~valid
+    p_un = np.where(un, strong, pred); uc = (p_un == y).astype(float)
+    m["unanimous_rule_post_hoc"] = dict(
+        accuracy=round(float(uc.mean()), 3), share_sent_to_haiku=round(float(un.mean()), 3),
+        haiku_usd_per_100=round(float(un.mean() * cost_per_call * 100), 3),
+        diff_vs_haiku_only=round(float((uc - hc).mean()), 3), diff_ci95=ci((uc - hc)[idx].mean(1)),
+        real_leaks_dismissed=int((y & ~p_un).sum()), false_alarms_kept=int((~y & p_un).sum()))
     out["runs"][name] = m
     table.append(dict(run=name, accuracy=m["accuracy"], ci95=m["accuracy_ci95"], share_tp=m["share_tp"],
                       auc_conf_correct=m["auc_conf_for_correct"], auc_ci95=m["auc_conf_for_correct_ci95"],
