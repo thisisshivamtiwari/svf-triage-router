@@ -12,6 +12,8 @@ arXiv:2611.02349), which exposes SVF analyses as small capabilities that LLM age
 This pilot looks at the other direction: an LLM reading SVF's output, and how much of that
 reading needs a strong model.
 
+> **Follow-up at a glance (23 to 24 Dec).** I tested whether agreement across five sampled answers from local models could decide which warnings to escalate, with pass and fail lines fixed before running. It failed: no run came within 2 points of Haiku while sending fewer than 80% of warnings. Qwen3-4B was stable across runs but called 93% of warnings false alarms. The 13 Dec numbers below are kept, now with intervals. See [Follow-up](#follow-up-23-december-2026).
+
 ## Setup
 
 - **Analyser.** SVF's Saber leak checker (`saber -leak`), from a prebuilt macOS arm64 SVF build,
