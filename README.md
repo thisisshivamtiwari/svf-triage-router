@@ -14,6 +14,8 @@ reading needs a strong model.
 
 > **Follow-up at a glance (23 to 24 Dec).** I tested whether agreement across five sampled answers from local models could decide which warnings to escalate, with pass and fail lines fixed before running. It failed: no run came within 2 points of Haiku while sending fewer than 80% of warnings. Qwen3-4B was stable across runs but called 93% of warnings false alarms. The 13 Dec numbers below are kept, now with intervals. See [Follow-up](#follow-up-23-december-2026).
 
+> **Follow-up 2 at a glance (1 Jan 2027).** Showing the 4B model only the flagged function (name and `static` cues removed) instead of the whole file raised its accuracy from 0.55 to 0.62 (paired +7.1 points, +1.5 to +13.1), in both repeat runs. But its agreement then carried no signal about when it was right (AUC 0.50), so the router still failed and sent everything to Haiku. It still dismissed 73 of 100 real leaks. See [Follow-up 2](#follow-up-2-1-january-2027-does-a-narrower-view-help).
+
 ## Setup
 
 - **Analyser.** SVF's Saber leak checker (`saber -leak`), from a prebuilt macOS arm64 SVF build,
@@ -256,6 +258,54 @@ the missing free sit in different functions). The cut hides the other function. 
 4. The runs don't repeat: more than 15% of verdicts flip between run 0 and run 1.
 
 
+### Results of follow-up 2 (1 January 2027)
+
+The plan (commit 4e1d8df) was pushed before the first sample; the two runs ended at 02:58 and 03:11 UK
+on 1 Jan (`results/v3/night.log`). Numbers from `results/v3/compare_v3.json` and `results/v3/metrics_v2.json`; 95%
+intervals are bootstrap over the 198 warnings.
+
+| Qwen3-4B, 5 samples | whole file (24 Dec) | flagged function only (1 Jan) | paired difference |
+|---|---|---|---|
+| majority-vote accuracy, run 0 | 0.551 | **0.621** (0.551–0.687) | **+7.1 pts (+1.5 to +13.1)** |
+| majority-vote accuracy, run 1 | 0.545 | **0.621** (0.551–0.687) | +7.6 pts (+1.5 to +13.6) |
+| says "FP" (run 0 / run 1) | 93% / 93% | 85% / 83% | |
+| AUC, TP vote share against the label (run 0) | 0.67 | 0.65 (0.59–0.72) | |
+| AUC, confidence for "verdict is right" (run 0) | 0.60 | **0.50** (0.43–0.56) | |
+| router: share sent to Haiku | 84% | **100%** | |
+| verdicts that flip between run 0 and run 1 | 4.5% | 6.1% | |
+| real leaks dismissed, run 0 (of 100) | 88 | 73 | Haiku-only: 14 |
+| accuracy on the 23 cross-function warnings, run 0 | 0.26 | 0.43 | |
+
+![agreement router, function view](results/v3/agreement_router.png)
+
+Against the failure lines fixed before running:
+
+1. **No gain: not failed.** The narrower view is 7.1 points more accurate than the whole file on the same
+   warnings and seed, and the interval stays above zero (+1.5 to +13.1). Run 1 gives the same.
+2. **Collapse: not failed.** It still leans hard to "false alarm" (85%), but less than before (93%).
+3. **Router within 2 points of Haiku while sending under 80%: failed, worse than on 24 Dec.** The
+   model's agreement no longer tells right answers from wrong ones (AUC 0.50), so the cross-validated
+   router sends every warning to Haiku.
+4. **Runs don't repeat: not failed.** 6.1% of verdicts flip, and accuracy is 0.621 in both runs.
+
+What I take from it:
+
+- **Less code helps the model's answer, not the router.** Cutting the near-identical fixed versions out of
+  the prompt makes the 4B model more accurate, but its confidence stops carrying any signal. For routing,
+  that's worse than 24 Dec.
+- **I expected the cross-function warnings to get worse, and they got better** (0.26 to 0.43, on only 23
+  warnings, so read it loosely). The likeliest reading is that the whole file mainly confused the model,
+  rather than that the function cut gave it what it needed.
+- **It is still far from useful.** 73 of 100 real leaks dismissed, against Haiku's 14. The routing signal
+  worth having is still SVF's own warning kind, as on 13 Dec. Nothing here contradicts the earlier results.
+- **The name and `static` cue** in the earlier whole-file prompts (see the plan above) is a new caveat on
+  the 13 Dec Haiku number. I have not re-run Haiku without it.
+
+Limits: Juliet only; the function cut is not SVF's value-flow path; the cut also drops file-level
+definitions such as `staticFive`, so two things change with the view, not one; one model; Haiku answers
+from 13 Dec with the account caveat in Limitations; `compare_v3.py` was written before the runs, but the
+cross-function split is the only subgroup I looked at.
+
 ## Reproduce
 
 ```bash
@@ -280,6 +330,14 @@ Follow-up (23 Dec), from `scripts/`:
 ```
 
 `data/prompts.jsonl` holds the anonymised prompts, so the sampling step does not need Juliet.
+
+Follow-up 2 (1 Jan 2027), Qwen3-4B only, about 25 minutes on an M-series Mac, from `scripts/`:
+
+```bash
+../.venv/bin/python sample_conf.py qwen3-4b 0 --view fn --out results/v3/samples_qwen3-4b-fn_run0.jsonl
+../.venv/bin/python sample_conf.py qwen3-4b 1 --view fn --out results/v3/samples_qwen3-4b-fn_run1.jsonl
+../.venv/bin/python analyze_v2.py ../results/v3 && ../.venv/bin/python compare_v3.py
+```
 
 ## Licence
 

@@ -1,0 +1,127 @@
+{
+ "n": 198,
+ "resamples": 5000,
+ "complete_runs": [
+  "qwen3-4b-fn_run0",
+  "qwen3-4b-fn_run1"
+ ],
+ "haiku_only": {
+  "accuracy": 0.722,
+  "ci95": [
+   0.657,
+   0.783
+  ],
+  "real_leaks_dismissed": 14,
+  "false_alarms_kept": 41
+ },
+ "runs": {
+  "qwen3-4b-fn_run0": {
+   "accuracy": 0.621,
+   "accuracy_ci95": [
+    0.551,
+    0.687
+   ],
+   "share_tp": 0.146,
+   "share_abstain": 0.0,
+   "share_unparsed_samples": 0.0,
+   "collapsed_to_one_class": false,
+   "conf_values": {
+    "0.6": 23,
+    "0.8": 27,
+    "1.0": 148
+   },
+   "auc_conf_for_correct": 0.495,
+   "auc_conf_for_correct_ci95": [
+    0.433,
+    0.56
+   ],
+   "auc_p_tp_for_label": 0.654,
+   "auc_p_tp_for_label_ci95": [
+    0.589,
+    0.715
+   ],
+   "router": {
+    "accuracy": 0.722,
+    "share_sent_to_haiku": 1.0,
+    "haiku_usd_per_100": 0.453,
+    "diff_vs_haiku_only": 0.0,
+    "diff_ci95": [
+     0.0,
+     0.0
+    ],
+    "real_leaks_dismissed": 14,
+    "false_alarms_kept": 41
+   },
+   "unanimous_rule_post_hoc": {
+    "accuracy": 0.657,
+    "share_sent_to_haiku": 0.253,
+    "haiku_usd_per_100": 0.114,
+    "diff_vs_haiku_only": -0.066,
+    "diff_ci95": [
+     -0.152,
+     0.025
+    ],
+    "real_leaks_dismissed": 58,
+    "false_alarms_kept": 10
+   }
+  },
+  "qwen3-4b-fn_run1": {
+   "accuracy": 0.621,
+   "accuracy_ci95": [
+    0.551,
+    0.687
+   ],
+   "share_tp": 0.167,
+   "share_abstain": 0.0,
+   "share_unparsed_samples": 0.0,
+   "collapsed_to_one_class": false,
+   "conf_values": {
+    "0.6": 23,
+    "0.8": 22,
+    "1.0": 153
+   },
+   "auc_conf_for_correct": 0.522,
+   "auc_conf_for_correct_ci95": [
+    0.461,
+    0.585
+   ],
+   "auc_p_tp_for_label": 0.661,
+   "auc_p_tp_for_label_ci95": [
+    0.6,
+    0.722
+   ],
+   "router": {
+    "accuracy": 0.722,
+    "share_sent_to_haiku": 1.0,
+    "haiku_usd_per_100": 0.453,
+    "diff_vs_haiku_only": 0.0,
+    "diff_ci95": [
+     0.0,
+     0.0
+    ],
+    "real_leaks_dismissed": 14,
+    "false_alarms_kept": 41
+   },
+   "unanimous_rule_post_hoc": {
+    "accuracy": 0.646,
+    "share_sent_to_haiku": 0.227,
+    "haiku_usd_per_100": 0.103,
+    "diff_vs_haiku_only": -0.076,
+    "diff_ci95": [
+     -0.157,
+     0.01
+    ],
+    "real_leaks_dismissed": 58,
+    "false_alarms_kept": 12
+   }
+  }
+ },
+ "repeat_runs": {
+  "qwen3-4b-fn": {
+   "verdict_flip_share": 0.061,
+   "accuracy_run0": 0.621,
+   "accuracy_run1": 0.621,
+   "conf_correlation": 0.645
+  }
+ }
+}
