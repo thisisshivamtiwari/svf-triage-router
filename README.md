@@ -215,6 +215,47 @@ caveat in Limitations; temperature 0.8 and five samples were fixed in advance an
 A next step would be to give the model SVF's value-flow path instead of the whole file, and to test on
 real code.
 
+## Follow-up 2, 1 January 2027: does a narrower view help?
+
+### Plan (written 1 Jan 2027, before running)
+
+**Question.** On 24 Dec the 4B model read the whole anonymised Juliet file and said "false alarm" on 93%
+of warnings. Each file holds the flagged function next to near-identical fixed versions. If the model
+sees only the function that holds the flagged allocation, does it judge better? This is a crude stand-in
+for the better version I suggested above (giving the model SVF's value-flow path). SVF is not installed on
+this Mac any more, so the function cut is the nearest honest smaller version. It is **not** the value-flow path.
+
+**A cue I found while building the view, in the earlier prompts too.** Inside the anonymised files, the
+flagged bad function is usually the first one, so it is renamed `func_1`, and the fixed versions are
+`static`. In the 198 warnings, 92 of 100 real leaks sit in `func_1` and 98 of 98 false alarms sit in a
+`static` function. The whole-file prompts of 13 and 23 Dec showed both, so a model could in principle
+have read the label from the header. The 24 Dec models plainly did not (93% "false alarm"), but Haiku's
+72% on 13 Dec may include some of this. I have not measured how much. The new view removes both: the
+function is renamed `flagged_function`, `static` is dropped, and any other `func_N` it calls becomes
+`helper_a`, `helper_b`, ... (`neutral_function_view` in `scripts/common.py`).
+
+**Procedure.** Only one thing changes from 23 Dec: the code shown. Same 198 warnings, same model
+(Qwen3-4B, 4-bit, thinking off), same prompt text with "file" changed to "function", same five samples
+at temperature 0.8, top-p 0.95, 384 tokens, the same seeds as the 23 Dec runs 0 and 1
+(`scripts/sample_conf.py qwen3-4b <run> --view fn --out results/v3/...`). Two runs. Local model only;
+no new Claude calls, and the router reuses Haiku's 13 Dec answers as before.
+
+**Measures** (`scripts/analyze_v2.py results/v3`, plus `scripts/compare_v3.py` for the paired numbers):
+majority-vote accuracy; share of "FP" verdicts; AUC of the TP vote share against the label; the same
+router as on 23 Dec; flips between the two runs; the **paired** accuracy difference from the whole-file
+run with the same seed, with a 95% bootstrap interval; real leaks dismissed.
+
+**Expected to be worse:** the 23 warnings where the leak crosses function boundaries (the allocation and
+the missing free sit in different functions). The cut hides the other function. They are reported separately.
+
+**What counts as a failure**, fixed now:
+1. No gain: the 95% interval of the paired accuracy difference (function view minus whole file, same
+   seed) includes zero or lies below it, for run 0.
+2. Collapse to one answer: 95% or more of warnings get the same verdict.
+3. The router cannot get within 2 points of Haiku-only while sending fewer than 80% of warnings to Haiku.
+4. The runs don't repeat: more than 15% of verdicts flip between run 0 and run 1.
+
+
 ## Reproduce
 
 ```bash

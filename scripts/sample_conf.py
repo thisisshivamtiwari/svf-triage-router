@@ -1,14 +1,14 @@
 """Follow-up (23 Dec 2026): confidence from repeated samples instead of self-report.
 Each warning gets K sampled answers (short reasoning, then "Verdict: TP|FP"); the share of samples that agree
 with the majority is the confidence. Local open models only (see README, Follow-up plan). Resumes from its output.
-usage: sample_conf.py <model key> <run> [--limit N] [--k K] [--max-tokens T] [--repo HF_REPO] [--out FILE]
+usage: sample_conf.py <model key> <run> [--limit N] [--k K] [--max-tokens T] [--repo HF_REPO] [--out FILE] [--view file|fn]
        -> results/v2/samples_<model key>_run<run>.jsonl"""
 import argparse, json, re, sys, time
 import mlx.core as mx
 from mlx_lm import load, stream_generate
 from mlx_lm.models.cache import make_prompt_cache, can_trim_prompt_cache, trim_prompt_cache
 from mlx_lm.sample_utils import make_sampler
-from common import ROOT, PROMPT
+from common import ROOT, PROMPT, PROMPT_VIEW, neutral_function_view
 
 MODELS = {"coder-1.5b": "mlx-community/Qwen2.5-Coder-1.5B-Instruct-4bit",
           "qwen3-4b": "mlx-community/Qwen3-4B-4bit"}
@@ -30,6 +30,7 @@ def main():
     ap.add_argument("--limit", type=int); ap.add_argument("--k", type=int, default=K)
     ap.add_argument("--max-tokens", type=int, default=MAX_TOKENS)
     ap.add_argument("--repo"); ap.add_argument("--out")
+    ap.add_argument("--view", choices=["file", "fn"], default="file", help="fn = follow-up 2, flagged function only")
     a = ap.parse_args()
     out = ROOT / (a.out or f"results/v2/samples_{a.model}_run{a.run}.jsonl")
     out.parent.mkdir(parents=True, exist_ok=True)
@@ -44,7 +45,8 @@ def main():
     sampler = make_sampler(temp=TEMP, top_p=TOP_P)
     for i, x in items:
         t0 = time.time()
-        msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": PROMPT.format(code=x["code"]) + ASK}]
+        user = (PROMPT_VIEW.format(code=neutral_function_view(x["code"])) if a.view == "fn" else PROMPT.format(code=x["code"])) + ASK
+        msgs = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": user}]
         ids = tok.apply_chat_template(msgs, add_generation_prompt=True, enable_thinking=False)
         # Read the prompt once into a cache and roll it back after each sample.
         cache = make_prompt_cache(model)

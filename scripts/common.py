@@ -65,3 +65,38 @@ Question: on the paths that can actually execute, is this memory always freed (o
 If it can be lost without being freed, the warning is a real leak (TP). If it is always freed, the warning is a false positive (FP).
 Note: GLOBAL_CONST_TRUE, staticTrue, globalTrue, globalReturnsTrue() etc. are always true; GLOBAL_CONST_FALSE, staticFalse,
 globalFalse, globalReturnsFalse() are always false; branches guarded by an always-false condition never execute."""
+
+
+def neutral_function_view(code):
+    """Follow-up 2 (1 Jan 2027): only the function that holds the flagged allocation, cut from the anonymised
+    file text in data/prompts.jsonl (same rule as function_view). Two cues are removed, because inside a single
+    function they give the label away on Juliet: the anonymised name (the bad function is usually func_1, since
+    it comes first in the file) and the `static` keyword (the good functions are static). The function is
+    renamed `flagged_function` and any other func_N it calls becomes helper_a, helper_b, ... in order of use."""
+    lines = code.splitlines()
+    k = next(i for i, l in enumerate(lines) if "<== SVF" in l)
+    start = k
+    while start > 0 and not (lines[start] and not lines[start][0].isspace() and "(" in lines[start] and lines[start][0] not in "{}#"):
+        start -= 1
+    end = k
+    while end < len(lines) - 1 and lines[end] != "}":
+        end += 1
+    head, body = lines[start], "\n".join(lines[start + 1:end + 1])
+    head = re.sub(r"^static\s+", "", head)
+    m = re.search(r"\bfunc_\d+\b", head)
+    own = m.group(0) if m else None
+    if own:
+        head = head.replace(own, "flagged_function", 1)
+        body = re.sub(rf"\b{own}\b", "flagged_function", body)
+    names = {}
+    def ren(mm):
+        w = mm.group(0)
+        if w not in names:
+            names[w] = "helper_" + "abcdefghijklmnopqrstuvwxyz"[len(names)]
+        return names[w]
+    body = re.sub(r"\bfunc_\d+\b", ren, body)
+    return head + "\n" + body
+
+
+PROMPT_VIEW = PROMPT.replace("in this C file", "in this C function").replace(
+    "reachable from these functions", "reachable through this function")
